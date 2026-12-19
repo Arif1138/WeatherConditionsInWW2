@@ -1,33 +1,36 @@
-# Weather Maximum Temperature Prediction 🌡️
+# Estimating daily maximum temperatures
 
-This repository contains an end-to-end machine learning project designed to predict the daily maximum temperature (`MaxTemp`) based on historical weather records and geographical station data. 
+How much does a random forest improve on a linear baseline when both models use the same station and weather records? The [notebook](WeatherConditionsInWorldWarTwo.ipynb) compares two regressors on historical observations from World War II.
 
-The project demonstrates a complete data science workflow, including data cleaning, relational merging, feature engineering, data leakage prevention, standard scaling, and the transition from a baseline linear model to an advanced ensemble algorithm.
+## Results recorded in the notebook
 
-## Features & Workflow
+| Regressor | Test R² |
+| --- | ---: |
+| Linear regression | 0.440 |
+| Random forest | 0.952 |
 
-* **Data Wrangling:** Merges two large datasets (`Summary of Weather.csv` and `Weather Station Locations.csv`) using inner joins on station IDs.
-* **Robust Preprocessing:** 
-  * Replaces trace precipitation/snowfall values (`'T'`) with numeric zeroes.
-  * Dynamically drops columns with excessive missing values using thresholding.
-  * Filters for purely numerical data to prevent type errors during model training.
-* **Leakage Prevention:** Removes redundant target-correlated features (like `MeanTemp`, `MIN`, `MAX`) to ensure the model learns generalized patterns rather than memorizing exact mathematical derivatives.
-* **Feature Scaling:** Implements `StandardScaler` to normalize features (e.g., elevation vs. precipitation) to a uniform range, applying `fit_transform` to training data and `transform` to testing data to prevent data leakage.
-* **Model Training & Selection:** 
-  * Established a baseline using `LinearRegression` (R² Score: ~0.44).
-  * Upgraded to `RandomForestRegressor` to capture non-linear, complex weather patterns, achieving a final R² Score of **~0.95**.
-* **Production Ready:** Exports the trained model and the feature scaler via `joblib` for immediate deployment and inference.
+Both models use the same 75/25 random row split with `random_state=15`. Records from a station can appear in both sets. These results measure performance on held-out rows. Forecasting future dates or generalizing to unseen stations would require separate evaluations.
 
-## Prerequisites
+## Run the comparison
 
-Ensure you have Python 3.x installed along with the following libraries:
-* `pandas`
-* `scikit-learn`
-* `joblib`
+```bash
+git clone https://github.com/Arif1138/WeatherConditionsInWW2.git
+cd WeatherConditionsInWW2
+python -m pip install jupyterlab pandas numpy seaborn matplotlib scikit-learn joblib
+```
 
-## Installation
+Get the two input files from [Weather Conditions in World War Two](https://www.kaggle.com/datasets/smid80/weatherww2) and place them beside the notebook. The repository does not include the CSVs.
 
-1. Clone the repository:
-   ```bash
-   git clone [https://github.com/Arif1138/weather-temp-prediction.git](https://github.com/Arif1138/weather-temp-prediction.git)
-   cd weather-temp-prediction
+- `Summary of Weather.csv`
+- `Weather Station Locations.csv`
+
+Start `jupyter lab`, open the notebook and run all cells in order. The last cell writes `LinearRegressionModel.pkl`, `RandomForestRegressionModel.pkl` and `scaler.pkl` in the working directory.
+
+## Modeling decisions
+
+1. Clean trace precipitation and snowfall values, then join the observations to station locations using `STA` and `WBAN`.
+2. Keep numeric records and remove the target and related temperature columns from the feature set.
+3. Fit the scaler on the training rows and apply it to both splits.
+4. Evaluate both regressors on the same held-out rows.
+
+A useful next experiment is to hold out complete stations and measure how much the R² changes.
